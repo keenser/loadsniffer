@@ -160,7 +160,7 @@ span {
     content: ': ';
 }
 
-/* phones, top to bottom: reload + device picker, big playback buttons, status, media title */
+/* phones, top to bottom: reload + device picker, playback buttons + status, media title */
 @media (pointer: coarse) {
     #upnp {
         display: flex;
@@ -170,9 +170,9 @@ span {
     }
     #upnp .btn {
         order: 2;
-        flex: 1;
-        padding: 20px 0;
-        font-size: 2em;
+        flex: 0 0 2.5em;
+        padding: 13px 0;
+        font-size: 1.33em;
         text-align: center;
         background: #D5DDE5;
         border-radius: 12px;
@@ -180,8 +180,8 @@ span {
     /* reload shares the first row with the picker */
     #upnp .btn[title=refresh] {
         order: 0;
-        flex: 0 0 3em;
-        padding: 10px 0;
+        flex: 0 0 2.5em;
+        padding: 7px 0;
     }
     /* line break between the picker row and the playback buttons */
     #upnp::before {
@@ -197,16 +197,21 @@ span {
         order: 0;
         flex: 1;
         min-width: 0;
-        padding: 16px;
+        padding: 11px;
         font-size: inherit;
     }
+    /* takes the rest of the playback buttons row */
     #upnp .status {
-        order: 3;
-        width: 100%;
+        order: 2;
+        flex: 1 1 0;
+        min-width: 0;
+        align-self: center;
         padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
     }
     #upnp .media {
-        order: 4;
+        order: 3;
         width: 100%;
         padding: 0;
         white-space: normal;
