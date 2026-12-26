@@ -244,6 +244,7 @@ var UpdateUPNPStatus = function(data) {
     let refresh = document.createElement("span");
     refresh.textContent = '⟳';
     refresh.title = 'refresh';
+    refresh.className = 'btn';
     refresh.addEventListener('click',
     function(e) {
         if(sendMessage !== undefined) {
@@ -257,6 +258,7 @@ var UpdateUPNPStatus = function(data) {
 
     if (data && data.devices && data.devices.length > 1) {
         let picker = document.createElement("select");
+        picker.className = 'picker';
         for (let i = 0; i < data.devices.length; i++) {
             let opt = document.createElement("option");
             opt.value = data.devices[i].udn;
@@ -284,14 +286,13 @@ var UpdateUPNPStatus = function(data) {
         if (data.state) {
             text = text + '[' + data.state + ']';
         }
-        if (data.item.length > 0) {
-            text = text + ": " + data.item[0].title;
-        }
         stat.textContent = text;
+        stat.className = 'status';
 
         let play = document.createElement("span");
         play.textContent = '►';
         play.title = 'play';
+        play.className = 'btn';
         play.addEventListener('click',
         function(e) {
             if(sendMessage !== undefined) {
@@ -304,6 +305,7 @@ var UpdateUPNPStatus = function(data) {
         let pause = document.createElement("span");
         pause.textContent = '❙❙';
         pause.title = 'pause';
+        pause.className = 'btn';
         pause.addEventListener('click',
         function(e) {
             if(sendMessage !== undefined) {
@@ -316,6 +318,7 @@ var UpdateUPNPStatus = function(data) {
         let stop = document.createElement("span");
         stop.textContent = '◼';
         stop.title = 'stop';
+        stop.className = 'btn';
         stop.addEventListener('click',
         function(e) {
             if(sendMessage !== undefined) {
@@ -328,6 +331,12 @@ var UpdateUPNPStatus = function(data) {
         container.appendChild(pause);
         container.appendChild(stop);
         container.appendChild(stat);
+        if (data.item.length > 0) {
+            let media = document.createElement("span");
+            media.className = 'media';
+            media.textContent = data.item[0].title;
+            container.appendChild(media);
+        }
 
         let video = document.getElementById("video")
         if(video !== undefined) {

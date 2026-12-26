@@ -149,3 +149,70 @@ span {
     background: #b7c4dd;
     overflow: visible;
 }
+
+#upnp .status {
+    padding-right: 0;
+}
+#upnp .media {
+    padding-left: 0;
+}
+#upnp .media::before {
+    content: ': ';
+}
+
+/* phones, top to bottom: reload + device picker, big playback buttons, status, media title */
+@media (pointer: coarse) {
+    #upnp {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        white-space: normal;
+    }
+    #upnp .btn {
+        order: 2;
+        flex: 1;
+        padding: 20px 0;
+        font-size: 2em;
+        text-align: center;
+        background: #D5DDE5;
+        border-radius: 12px;
+    }
+    /* reload shares the first row with the picker */
+    #upnp .btn[title=refresh] {
+        order: 0;
+        flex: 0 0 3em;
+        padding: 10px 0;
+    }
+    /* line break between the picker row and the playback buttons */
+    #upnp::before {
+        content: '';
+        order: 1;
+        width: 100%;
+        margin-top: -12px;
+    }
+    #upnp .btn:active {
+        background: #BBC7D3;
+    }
+    #upnp .picker {
+        order: 0;
+        flex: 1;
+        min-width: 0;
+        padding: 16px;
+        font-size: inherit;
+    }
+    #upnp .status {
+        order: 3;
+        width: 100%;
+        padding: 0;
+    }
+    #upnp .media {
+        order: 4;
+        width: 100%;
+        padding: 0;
+        white-space: normal;
+        overflow-wrap: anywhere;
+    }
+    #upnp .media::before {
+        content: none;
+    }
+}
