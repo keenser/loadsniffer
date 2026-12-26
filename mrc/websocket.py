@@ -72,6 +72,22 @@ class Hub:
         self.torrent = torrent
         self.info = Info(loop)
         self.wsclients: set = set()
+        # strong refs to in-flight commands, asyncio only keeps weak ones
+        self.tasks: set = set()
+        self.cast_task: Optional[asyncio.Task] = None
+
+    def dispatch(self, connection: Connection, request: dict, data: dict) -> None:
+        """Run a command in its own task: a slow or unresponsive renderer must
+        not stop the socket from reading the commands that follow."""
+        action = request.get('action')
+        task = self.loop.create_task(connection.handle(request, action, data))
+        self.tasks.add(task)
+        task.add_done_callback(self.tasks.discard)
+        if action == 'transporturi':
+            # the latest click wins, two casts must not interleave on the renderer
+            if self.cast_task:
+                self.cast_task.cancel()
+            self.cast_task = task
 
     async def websocket_handler(self, request: aiohttp.web.Request):
         self.log.debug('websocket_handler %s %s', request.remote, request.host)
@@ -90,7 +106,7 @@ class Hub:
                 if msg.type == aiohttp.WSMsgType.TEXT:
                     req = json.loads(msg.data)
                     data = req.pop('request', {})
-                    await connection.onMessage(req, req.get('action'), data)
+                    self.dispatch(connection, req, data)
                 elif msg.type == aiohttp.WSMsgType.ERROR:
                     break
         except (OSError, TimeoutError):
@@ -117,7 +133,6 @@ class Connection:
         self.peer = peer
         self.local = local
         self.ws = ws
-        self._msg = None
 
     @staticmethod
     def videofiles(files):
@@ -175,10 +190,8 @@ class Connection:
         self.hub.torrent.remove_alert_handler('files_list_update_alert', self._btupdate)
         self.hub.torrent.remove_alert_handler('progress_update_alert', self._progressupdate)
 
-    async def sendMessage(self, message, request: Optional[dict] = None) -> None:
-        if request is None:
-            request = self._msg
-        if request:
+    async def sendMessage(self, message, request: dict) -> None:
+        if request and not self.ws.closed:
             if isinstance(message, BaseModel):
                 message = message.model_dump(mode='json')
             elif isinstance(message, list):
@@ -193,9 +206,19 @@ class Connection:
             self.log.warning('invalid %s payload: %s', model_cls.__name__, err)
             return None
 
+    async def handle(self, request: dict, action: str, data: dict) -> None:
+        started = self.hub.loop.time()
+        try:
+            await self.onMessage(request, action, data)
+        except Exception:
+            self.log.exception('%s failed', action)
+        finally:
+            elapsed = self.hub.loop.time() - started
+            if elapsed > 2:
+                self.log.warning('%s took %.1fs', action, elapsed)
+
     async def onMessage(self, request: dict, action: str, data: dict) -> None:
         self.log.debug('onMessage action: %s', action)
-        self._msg = request
         if action == 'transporturi':
             req = self._validate(TransportUriRequest, data)
             if req is None:
@@ -226,7 +249,7 @@ class Connection:
                 return
             self.log.info('search %s', req.url)
             ret = await self.hub.info.youtube_dl(req.url)
-            await self.sendMessage(ret)
+            await self.sendMessage(ret, request)
         elif action == 'add':
             req = self._validate(UrlRequest, data)
             if req is None:
@@ -245,11 +268,11 @@ class Connection:
                 if self.hub.torrent.add_torrent(url):
                     self.hub.torrent.add_alert_handler('add_torrent', add_torrent_alert)
                 else:
-                    await self.sendMessage(None)
+                    await self.sendMessage(None, request)
 
             ret = await self.hub.info.youtube_dl(url)
             if ret:
-                await self.sendMessage(ret)
+                await self.sendMessage(ret, request)
             else:
                 await bittorrent()
         elif action == 'rm':
@@ -263,9 +286,9 @@ class Connection:
                 return
             self.hub.torrent.load_torrent(req.hash)
         elif action == 'btstatus':
-            await self.sendMessage(self.btfileslist(self.hub.torrent.list_files()))
+            await self.sendMessage(self.btfileslist(self.hub.torrent.list_files()), request)
         elif action == 'upnpstatus':
-            await self.sendMessage(self.hub.upnp.status)
+            await self.sendMessage(self.hub.upnp.status, request)
         elif action == 'recheck':
             req = self._validate(UrlRequest, data)
             if req is None:
