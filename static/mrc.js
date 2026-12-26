@@ -149,20 +149,6 @@ var fetchSimilarHeaders = function(url, callback) {
     request.send(null);
 }
 
-var vlcurl = function(url, type) {
-    switch (navigator.platform) {
-        case "iPad":
-            return "vlc-x-callback://x-callback-url/stream?url=" + encodeURIComponent(url);
-            break;
-        case "Linux armv7l":
-        case "Linux armv8l":
-        case "Linux aarch64":
-            return "intent://" + url.host + url.pathname + "#Intent;action=android.intent.action.VIEW;scheme=" + url.protocol.slice(0, -1) + ";type=" + type + ";end";
-            break;
-	default:
-            return "vlc://" + url;
-    }
-}
 var addSingleLink = function(line, textcontent, url, title, cookie, localurl, id, progress) {
     let span = document.createElement("span");
     let progress_span = document.createElement("span");
@@ -201,20 +187,6 @@ var addSingleLink = function(line, textcontent, url, title, cookie, localurl, id
                 video.setAttribute('type', headers['content-type']);
             });
             video.focus();
-        }
-        let vlc = document.getElementById("vlcurl");
-        if(vlc !== undefined) {
-            fetchSimilarHeaders(url, function(headers) {
-                vlccallback = vlcurl(relativeurl, headers['content-type']);
-                vlc.setAttribute('href', vlccallback);
-                vlc.textContent = textcontent;
-                vlc.addEventListener('click',
-                function(e) {
-                    if(video !== undefined) {
-                        video.pause();
-                    }
-                });
-            });
         }
     });
     span.appendChild(progress_span);
